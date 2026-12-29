@@ -75,6 +75,10 @@ files (`.ci_support/*.yaml`), the workflow's first step fails; update the matrix
 `UPLOAD_PACKAGES` is `False`, so nothing goes to anaconda.org. Upstream runs osx on
 Azure; here osx runs on GitHub's `macos-15-intel` and `macos-15` runners.
 
+On macOS, `buckyos.yml` points `run_osx_build.sh` at conda-forge's micromamba mirror in
+its own checkout, because mamba-org replaced the files the script has checksums for. The
+next rebase brings the same source; remove that step then.
+
 The recipe's tests run as part of each build. Among them are the two from commit 1:
 `ffmpeg -filters` lists zscale, and `-buildconf` has `--enable-libzimg`. Those from
 commit 4 check the same for libass, and render `recipe/test_subtitles.ass`.

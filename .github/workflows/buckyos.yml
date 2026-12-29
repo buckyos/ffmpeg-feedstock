@@ -84,6 +84,24 @@ jobs:
           PY=$(command -v python || command -v python3)
           "$PY" .buckyos/apply_pins.py ".ci_support/${CONFIG}.yaml" ".buckyos/pins/${{ matrix.subdir }}.json"
 
+      - name: Take micromamba from conda-forge's mirror
+        if: matrix.os == 'macos'
+        shell: bash
+        run: |
+          # mamba-org replaced its 2.10.0-0 files on 2026-12-18, so the checksums in
+          # run_osx_build.sh no longer match. These are the source and checksums in
+          # upstream's own script since 42e955f. Changed in this checkout only; the
+          # next rebase brings them, and this step then fails and has to go.
+          f=.scripts/run_osx_build.sh
+          grep -q '^MICROMAMBA_VERSION="2.10.0-0"$' "$f" || { echo "::error::$f has another micromamba now; remove this step"; exit 1; }
+          sed -i.bak \
+            -e 's|^MICROMAMBA_VERSION="2.10.0-0"$|MICROMAMBA_VERSION="2.10.0-1"|' \
+            -e 's|8421462a1ef1df9f7acd114f9e2a24c1332ce4f4e29f44465b4acb44e2755172|d7efdca51b68d3f4867aac35d82d45041a6d4084e1fe42d8d3a6762ed9fc11d8|' \
+            -e 's|c547639f5caf742236641c362746abb4a3505774753ecd08fe341643670c4c01|b10b98ba2a6543e7e485277b47dcd8b630239e7891e84c8c2648850bc3e797b2|' \
+            -e 's|github.com/mamba-org/micromamba-releases/|github.com/conda-forge/micromamba-pixi-releases/|' "$f"
+          rm "$f.bak"
+          git diff -- "$f"
+
       - name: Build on Linux
         if: matrix.os == 'ubuntu'
         shell: bash

@@ -11,8 +11,8 @@
 set -euo pipefail
 
 out=${1:?usage: build_channel.sh <out dir>}
-MICROMAMBA_VERSION=2.10.0-0
-MICROMAMBA_SHA256=701f39c06f8e6a670a0e186c8479b9e5c0502a2f0cda6cef65d83bdd2875e8bd  # micromamba-linux-64
+MICROMAMBA_VERSION=2.10.0-1
+MICROMAMBA_SHA256=975cc4d6cef5255c68e3d0c5420d5728130d1380ecfb8498716e9ea1c2b20e5c  # micromamba-linux-64
 CONDA_INDEX_VERSION=0.13.0
 
 rm -rf "$out"
@@ -36,7 +36,7 @@ gh release list --limit 1000 --json tagName --jq '.[].tagName' | grep '^buckyos-
 done
 
 mm="$work/micromamba"
-curl -fsSL --retry 3 -o "$mm" "https://github.com/mamba-org/micromamba-releases/releases/download/${MICROMAMBA_VERSION}/micromamba-linux-64"
+curl -fsSL --retry 3 -o "$mm" "https://github.com/conda-forge/micromamba-pixi-releases/releases/download/${MICROMAMBA_VERSION}/micromamba-linux-64"
 echo "${MICROMAMBA_SHA256}  $mm" | sha256sum -c -
 chmod +x "$mm"
 MAMBA_ROOT_PREFIX="$work/root" "$mm" create -y -q -p "$work/idx" -c conda-forge --override-channels "conda-index=${CONDA_INDEX_VERSION}"
