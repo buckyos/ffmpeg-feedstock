@@ -34,6 +34,7 @@ HOST = {
     "expat": ["libexpat"],
     "fontconfig": ["fontconfig"],
     "freetype": ["libfreetype"],
+    "fribidi": ["fribidi"],
     "gmp": ["gmp"],
     "harfbuzz": ["libharfbuzz"],
     "lame": ["lame"],

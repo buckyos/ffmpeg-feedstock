@@ -6,6 +6,10 @@ ships conda-forge's ffmpeg. conda-forge builds it without zimg on every platform
 nfs_server's preview maps HDR (PQ/HLG) video to SDR BT.709 with
 `zscale` + `tonemap`. Without zscale, ext-core's ffmpeg leaves HDR unmapped.
 
+On win-64 it is also built with **libass**, so the `ass` and `subtitles` filters are
+there on every platform. conda-forge has no win-64 libass, and Workflow's film cutting
+burns its captions in with `ass`.
+
 Everything else stays conda-forge's: the recipe, the patches, the variant configs
 (`.ci_support/`), the build scripts (`.scripts/`), the compilers and the dependency
 packages. The packages differ from conda-forge's only by the commits below.
@@ -31,6 +35,18 @@ packages. The packages differ from conda-forge's only by the commits below.
      share a file name in package caches and locks.
   3. **CI, release and channel** (this file, `.github/workflows/buckyos.yml`,
      `.buckyos/`).
+  4. **Build libass into the win-64 package** (fork only). libass is the recipe's second
+     source on Windows:
+     - `build.sh` compiles it with meson as a static library that ends up in avfilter
+       (and in ffplay); no file of it is installed but its license.
+     - It uses fontconfig, like conda-forge's libass on Linux, and not DirectWrite.
+       libass would prefer DirectWrite, which sees only the fonts installed in Windows
+       and not the ones ext-core's fontconfig configuration names.
+     - Its version is the one the other platforms take from ext-core's lock. When that
+       moves, change the url and sha256 in `recipe/meta.yaml`.
+     - The tests about libass run on every platform.
+
+     Once conda-forge has a win-64 libass, this can go.
 
 Updating to a new upstream version:
 
@@ -60,7 +76,8 @@ files (`.ci_support/*.yaml`), the workflow's first step fails; update the matrix
 Azure; here osx runs on GitHub's `macos-15-intel` and `macos-15` runners.
 
 The recipe's tests run as part of each build. Among them are the two from commit 1:
-`ffmpeg -filters` lists zscale, and `-buildconf` has `--enable-libzimg`.
+`ffmpeg -filters` lists zscale, and `-buildconf` has `--enable-libzimg`. Those from
+commit 4 check the same for libass, and render `recipe/test_subtitles.ass`.
 
 One-time repository setup:
 

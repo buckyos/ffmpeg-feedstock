@@ -105,7 +105,7 @@ def main() -> None:
         rows.append((subdir, package.name, sha256(target)))
     sums = sorted((sha256(p), p.name) for p in assets.iterdir() if p.is_file() and p.name != "SHA256SUMS")
     (assets / "SHA256SUMS").write_text("".join(f"{digest}  {name}\n" for digest, name in sums))
-    notes = ["BuckyOS build of conda-forge's ffmpeg recipe with libzimg (zscale). See README.buckyos.md.", "",
+    notes = ["BuckyOS build of conda-forge's ffmpeg recipe with libzimg (zscale), and with libass on Windows too. See README.buckyos.md.", "",
              "| platform | package | sha256 |", "|---|---|---|"]
     notes += [f"| {s} | `{n}` | `{d}` |" for s, n, d in rows]
     notes += ["", "Corresponding source: the `source__*` archives (checked against the recipe's sha256) "

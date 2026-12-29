@@ -118,6 +118,42 @@ if [[ "${target_platform}" == "win-64" ]]; then
     cat "${PREFIX}/lib/pkgconfig/zimg.pc"
   fi
   PKG_CONFIG="${BUILD_PREFIX}/Library/bin/pkg-config"
+
+  # BuckyOS fork: conda-forge has no win-64 libass, so build one here (the second
+  # source of meta.yaml) as a static library in a prefix of its own. It ends up
+  # inside avfilter; nothing of it is installed.
+  # Its options are those of conda-forge's libass on the other platforms: fonts come
+  # from fontconfig, there is no libunibreak. DirectWrite is off because libass would
+  # prefer it to fontconfig, and it sees only the fonts installed in Windows, not the
+  # ones a fontconfig configuration names.
+  libass_prefix="${SRC_DIR}/libass-install"
+  (
+    # The flags of the environment are clang's; meson drives clang-cl.
+    unset CFLAGS CXXFLAGS CPPFLAGS LDFLAGS
+    export CC=clang-cl CC_LD=lld-link AR=llvm-lib
+    PKG_CONFIG=$(cygpath -m "${PKG_CONFIG}.exe")
+    export PKG_CONFIG
+    meson setup libass/build libass \
+        --prefix="$(cygpath -m "${libass_prefix}")" \
+        --libdir=lib \
+        --buildtype=release \
+        --default-library=static \
+        --wrap-mode=nofallback \
+        -Db_vscrt=md \
+        -Dasm=enabled \
+        -Dfontconfig=enabled \
+        -Ddirectwrite=disabled \
+        -Dlibunibreak=disabled \
+        || { cat libass/build/meson-logs/meson-log.txt; exit 1; }
+    meson install -C libass/build
+  )
+  # meson calls a static library libass.a; ffmpeg's configure turns -lass into ass.lib
+  if [[ ! -f "${libass_prefix}/lib/ass.lib" ]]; then
+    cp "${libass_prefix}/lib/libass.a" "${libass_prefix}/lib/ass.lib"
+  fi
+  export PKG_CONFIG_PATH="${libass_prefix}/lib/pkgconfig:${PKG_CONFIG_PATH}"
+  extra_args="${extra_args} --enable-libass"
+
   # I'm not sure, but it seems like
   # their hacky way of silencing things is messing with the AR command
   # Especially as it is called in compat/windows/makedef

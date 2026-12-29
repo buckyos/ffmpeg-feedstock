@@ -9,7 +9,7 @@ package:
   version: {{ version }}
 
 source:
-  url: https://ffmpeg.org/releases/ffmpeg-{{ version_ffmpeg_style }}.tar.gz
+- url: https://ffmpeg.org/releases/ffmpeg-{{ version_ffmpeg_style }}.tar.gz
   sha256: a7a5c7219a9232e2017f7584922b50e96c1d6d7b55737184f94e394a229d13c7
   patches:
     ### conda-forge patches below
@@ -34,6 +34,10 @@ source:
 
     # hmaarrfk -- not sure why i need this one. need to report upstream
     - patches/0006-Use-forward-lahs-on-windows.patch
+# BuckyOS fork: conda-forge has no win-64 libass. build.sh compiles it into avfilter.
+- url: https://github.com/libass/libass/releases/download/0.17.5/libass-0.17.5.tar.gz  # [win]
+  sha256: caab4b993dd7be6187c55623b789ed75dddefea6e65938af134637c732fe094a  # [win]
+  folder: libass  # [win]
 
 {% set build = 0 %}
 {% set build = build | int + build_number_increment | int %}
@@ -66,6 +70,9 @@ requirements:
     - nasm
     - make  # [not win]
     - m2-sed  # [win]
+    # libass is built with meson
+    - meson  # [win]
+    - ninja  # [win]
     # makedef uses the printf command which is provided by coreutils
     # - m2-coreutils  # [win]
     - shaderc
@@ -99,6 +106,7 @@ requirements:
     - libopus
     - lame
     - libass             # [not win]
+    - fribidi            # [win]  for the libass built here
     # OpenVINO discontinued macOS x86 support as of the 2026.1 release, so
     # libopenvino is no longer available for osx-64.
     # https://github.com/openvinotoolkit/openvino/releases/tag/2026.1.0
@@ -126,6 +134,8 @@ requirements:
 {% set grep = "findstr" %}  # [win]
 
 test:
+  files:
+    - test_subtitles.ass
   requires:
     # we had a repodata patch that changed the compatibility from libxcb
     # to encompass 1.16 and 1.17, for some reason build 0 of ffmpeg 7.1
@@ -231,6 +241,10 @@ test:
     - ffmpeg -hide_banner -filters | {{ grep }} "vulkan"
     - ffmpeg -hide_banner -filters | {{ grep }} "zscale"
     - ffmpeg -hide_banner -buildconf | {{ grep }} "enable-libzimg"
+    # The ass and subtitles filters, on every platform: listed, and able to start libass
+    - ffmpeg -hide_banner -buildconf | {{ grep }} "enable-libass"
+    - ffmpeg -hide_banner -filters | {{ grep }} "libass"
+    - ffmpeg -hide_banner -f lavfi -i color=size=320x180:rate=5:duration=1 -vf ass=test_subtitles.ass -f null -
 
 about:
   home: https://www.ffmpeg.org/
@@ -241,6 +255,7 @@ about:
     - COPYING.GPLv3            # [license_family=='gpl']
     - COPYING.LGPLv2.1         # [license_family=='lgpl']
     - COPYING.LGPLv3           # [license_family=='lgpl']
+    - libass/COPYING           # [win]
   license_family: GPL  # [license_family=='gpl']
   license_family: LGPL  # [license_family=='lgpl']
   summary: Cross-platform solution to record, convert and stream audio and video.
